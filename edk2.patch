@@ -1,0 +1,73 @@
+From 916ab7b6a9d757aa53fab13fcca9ae7b6a2890f9 Mon Sep 17 00:00:00 2001
+From: Miha <miha.kralj@outlook.com>
+Date: Mon, 13 Apr 2026 17:29:46 -0700
+Subject: [PATCH] BaseTools: add AARCH64 OBJCOPY entries and fix Trim.py dep
+ file newlines
+
+Add *_GCC_AARCH64_OBJCOPY_PATH and *_GCC_AARCH64_OBJCOPY_FLAGS to the
+GCC toolchain definition template.
+
+Fix Trim.py to append a trailing newline when writing .trim.deps files
+for ASL and ASM sources, preventing stale dependency tracking on
+incremental rebuilds.
+
+Signed-off-by: Miha Kralj <miha@kralj.com>
+---
+ BaseTools/Conf/tools_def.template    |  2 ++
+ BaseTools/Source/Python/Trim/Trim.py | 12 ++++++++++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/BaseTools/Conf/tools_def.template b/BaseTools/Conf/tools_def.template
+index dac98c6a6d..767cac5a9e 100644
+--- a/BaseTools/Conf/tools_def.template
++++ b/BaseTools/Conf/tools_def.template
+@@ -1215,6 +1215,7 @@ RELEASE_GCC_X64_DLINK_FLAGS     = DEF(GCC_X64_DLINK_FLAGS) -flto -Os -z common-p
+ ##################
+ # GCC AARCH64 definitions
+ ##################
++*_GCC_AARCH64_OBJCOPY_PATH      = ENV(GCC_AARCH64_PREFIX)objcopy
+ *_GCC_AARCH64_CC_PATH           = ENV(GCC_AARCH64_PREFIX)gcc
+ *_GCC_AARCH64_SLINK_PATH        = ENV(GCC_AARCH64_PREFIX)gcc-ar
+ *_GCC_AARCH64_DLINK_PATH        = ENV(GCC_AARCH64_PREFIX)gcc
+@@ -1231,6 +1232,7 @@ RELEASE_GCC_X64_DLINK_FLAGS     = DEF(GCC_X64_DLINK_FLAGS) -flto -Os -z common-p
+ *_GCC_AARCH64_ASM_FLAGS         = DEF(GCC_AARCH64_ASM_FLAGS)
+ *_GCC_AARCH64_DLINK2_FLAGS      = DEF(GCC_AARCH64_DLINK2_FLAGS)
+ *_GCC_AARCH64_DTCPP_FLAGS       = DEF(GCC_DTCPP_FLAGS)
++*_GCC_AARCH64_OBJCOPY_FLAGS     =
+ *_GCC_AARCH64_PLATFORM_FLAGS    =
+ *_GCC_AARCH64_PP_FLAGS          = $(PLATFORM_FLAGS) DEF(GCC_PP_FLAGS)
+ *_GCC_AARCH64_RC_FLAGS          = DEF(GCC_AARCH64_RC_FLAGS) DEF(GCC_AARCH64_RC_BTI_FLAGS)
+diff --git a/BaseTools/Source/Python/Trim/Trim.py b/BaseTools/Source/Python/Trim/Trim.py
+index c753cde5a5..bfd8578a9d 100644
+--- a/BaseTools/Source/Python/Trim/Trim.py
++++ b/BaseTools/Source/Python/Trim/Trim.py
+@@ -401,7 +401,11 @@ def TrimAslFile(Source, Target, IncludePathFile,AslDeps = False):
+     AslIncludes = []
+     Lines = DoInclude(Source, '', IncludePathList,IncludeFileList=AslIncludes,filetype='ASL')
+     AslIncludes = [item for item in AslIncludes if item !=Source]
+-    SaveFileOnChange(os.path.join(os.path.dirname(Target),os.path.basename(Source))+".trim.deps", " \\\n".join([Source+":"] +AslIncludes),False)
++    SaveFileOnChange(
++        os.path.join(os.path.dirname(Target), os.path.basename(Source)) + ".trim.deps",
++        " \\\n".join([Source + ":"] + AslIncludes) + "\n",
++        False
++    )
+ 
+     #
+     # Undef MIN and MAX to avoid collision in ASL source code
+@@ -455,7 +459,11 @@ def TrimAsmFile(Source, Target, IncludePathFile):
+     Lines = DoInclude(Source, '', IncludePathList,IncludeFileList=AsmIncludes,filetype='ASM')
+     AsmIncludes = [item for item in AsmIncludes if item != Source]
+     if AsmIncludes:
+-        SaveFileOnChange(os.path.join(os.path.dirname(Target),os.path.basename(Source))+".trim.deps", " \\\n".join([Source+":"] +AsmIncludes),False)
++        SaveFileOnChange(
++            os.path.join(os.path.dirname(Target), os.path.basename(Source)) + ".trim.deps",
++            " \\\n".join([Source + ":"] + AsmIncludes) + "\n",
++            False
++        )
+     # save all lines trimmed
+     try:
+         with open(Target, 'w') as File:
+-- 
+2.53.0
+
+
